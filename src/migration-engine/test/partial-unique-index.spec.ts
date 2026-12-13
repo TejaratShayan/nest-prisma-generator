@@ -17,24 +17,24 @@ import { PrismaSchemaParser } from '../parser/prisma-schema-parser';
 import { RollbackGenerator } from '../rollback/rollback-generator';
 import { SchemaSerializer } from '../services/schema-serializer';
 
-const FACTOR: EntitySchema = {
-  name: 'Factor',
-  table: 'factors',
+const ITEM: EntitySchema = {
+  name: 'Item',
+  table: 'items',
   fields: [
     { name: 'id', type: 'uuid', primary: true, default: 'uuid' },
-    { name: 'factorId', type: 'string' },
-    { name: 'sellerId', type: 'string' },
+    { name: 'itemKey', type: 'string' },
+    { name: 'ownerId', type: 'string' },
     { name: 'createdAt', type: 'datetime', default: 'now' },
     { name: 'updatedAt', type: 'datetime' },
   ],
-  uniqueWhere: [{ fields: ['factorId'], where: '"deletedAt" IS NULL' }],
+  uniqueWhere: [{ fields: ['itemKey'], where: '"deletedAt" IS NULL' }],
   options: { history: false, softDelete: true },
 };
 
 const TAG_LINE =
-  '@uniqueWhere {"name":"factors_factorId_partial_key","fields":["factorId"],"where":"\\"deletedAt\\" IS NULL"}';
+  '@uniqueWhere {"name":"items_itemKey_partial_key","fields":["itemKey"],"where":"\\"deletedAt\\" IS NULL"}';
 
-function prismaSchema(documentation: string[], factorIdMap = ''): string {
+function prismaSchema(documentation: string[], itemKeyMap = ''): string {
   const docs = documentation.map((line) => `/// ${line}\n`).join('');
   return `generator client {
   provider = "prisma-client-js"
@@ -45,34 +45,34 @@ datasource db {
   schemas  = ["gateway"]
 }
 
-${docs}model Factor {
+${docs}model Item {
   id String @id
-  factorId String${factorIdMap}
-  sellerId String
+  itemKey String${itemKeyMap}
+  ownerId String
   deletedAt DateTime?
 
   @@schema("gateway")
-  @@map("factors")
+  @@map("items")
 }
 `;
 }
 
-async function parse(documentation: string[], factorIdMap = '') {
+async function parse(documentation: string[], itemKeyMap = '') {
   return new PrismaSchemaParser().parseContent(
-    prismaSchema(documentation, factorIdMap),
+    prismaSchema(documentation, itemKeyMap),
   );
 }
 
-function factorsTable(schema: DatabaseSchema) {
-  const table = schema.getSchema('gateway')?.getTable('factors');
-  if (!table) throw new Error('factors table not parsed');
+function itemsTable(schema: DatabaseSchema) {
+  const table = schema.getSchema('gateway')?.getTable('items');
+  if (!table) throw new Error('items table not parsed');
   return table;
 }
 
 const PARTIAL = new Index({
-  columnNames: ['factorId'],
+  columnNames: ['itemKey'],
   isUnique: true,
-  indexName: 'factors_factorId_partial_key',
+  indexName: 'items_itemKey_partial_key',
   where: '"deletedAt" IS NULL',
 });
 
@@ -80,7 +80,7 @@ describe('uniqueWhere — Prisma generator', () => {
   const generator = new PrismaGenerator({ schema: 'gateway' });
 
   it('writes one @uniqueWhere doc line per partial index, with the default name', () => {
-    const model = generator.generate(FACTOR, [FACTOR]);
+    const model = generator.generate(ITEM, [ITEM]);
 
     expect(model.documentation).toEqual([TAG_LINE]);
     expect(model.modelAttributes).toEqual([]);
@@ -89,12 +89,12 @@ describe('uniqueWhere — Prisma generator', () => {
   it('keeps an explicit name and trims the predicate', () => {
     const model = generator.generate(
       {
-        ...FACTOR,
+        ...ITEM,
         uniqueWhere: [
           {
-            fields: ['factorId', 'sellerId'],
+            fields: ['itemKey', 'ownerId'],
             where: '  "deletedAt" IS NULL  ',
-            name: 'factors_live_key',
+            name: 'items_live_key',
           },
         ],
       },
@@ -102,18 +102,18 @@ describe('uniqueWhere — Prisma generator', () => {
     );
 
     expect(model.documentation).toEqual([
-      '@uniqueWhere {"name":"factors_live_key","fields":["factorId","sellerId"],"where":"\\"deletedAt\\" IS NULL"}',
+      '@uniqueWhere {"name":"items_live_key","fields":["itemKey","ownerId"],"where":"\\"deletedAt\\" IS NULL"}',
     ]);
   });
 
   it('an entity without uniqueWhere has no documentation', () => {
-    const model = generator.generate({ ...FACTOR, uniqueWhere: undefined }, []);
+    const model = generator.generate({ ...ITEM, uniqueWhere: undefined }, []);
 
     expect(model.documentation).toEqual([]);
   });
 
   it('renders the doc lines as /// comments right above the model', () => {
-    const model = generator.generate(FACTOR, [FACTOR]);
+    const model = generator.generate(ITEM, [ITEM]);
     const rendered = new TemplateEngine().render(
       path.resolve(__dirname, '../../templates/model.hbs'),
       model,
@@ -121,13 +121,13 @@ describe('uniqueWhere — Prisma generator', () => {
 
     // Line endings follow the checkout, so the comparison must not depend on them.
     const normalised = rendered.replace(/\r\n/g, '\n');
-    expect(normalised.startsWith(`/// ${TAG_LINE}\nmodel Factor {`)).toBe(true);
+    expect(normalised.startsWith(`/// ${TAG_LINE}\nmodel Item {`)).toBe(true);
   });
 
   it('refuses an unknown field', () => {
     expect(() =>
       generator.generate(
-        { ...FACTOR, uniqueWhere: [{ fields: ['nope'], where: 'true' }] },
+        { ...ITEM, uniqueWhere: [{ fields: ['nope'], where: 'true' }] },
         [],
       ),
     ).toThrow('unknown field(s) nope');
@@ -135,7 +135,7 @@ describe('uniqueWhere — Prisma generator', () => {
 
   it('allows deletedAt only when the entity soft-deletes', () => {
     const entity: EntitySchema = {
-      ...FACTOR,
+      ...ITEM,
       uniqueWhere: [{ fields: ['deletedAt'], where: 'true' }],
     };
 
@@ -148,13 +148,13 @@ describe('uniqueWhere — Prisma generator', () => {
   it('refuses empty fields and an empty predicate', () => {
     expect(() =>
       generator.generate(
-        { ...FACTOR, uniqueWhere: [{ fields: [], where: 'true' }] },
+        { ...ITEM, uniqueWhere: [{ fields: [], where: 'true' }] },
         [],
       ),
     ).toThrow('fields is empty');
     expect(() =>
       generator.generate(
-        { ...FACTOR, uniqueWhere: [{ fields: ['factorId'], where: '  ' }] },
+        { ...ITEM, uniqueWhere: [{ fields: ['itemKey'], where: '  ' }] },
         [],
       ),
     ).toThrow('where is empty');
@@ -164,9 +164,9 @@ describe('uniqueWhere — Prisma generator', () => {
     expect(() =>
       generator.generate(
         {
-          ...FACTOR,
+          ...ITEM,
           uniqueWhere: [
-            { fields: ['factorId'], where: 'true', name: 'x'.repeat(64) },
+            { fields: ['itemKey'], where: 'true', name: 'x'.repeat(64) },
           ],
         },
         [],
@@ -177,33 +177,33 @@ describe('uniqueWhere — Prisma generator', () => {
 
 describe('uniqueWhere — migration engine', () => {
   it('the parser turns the doc line into a partial unique index', async () => {
-    const table = factorsTable(await parse([TAG_LINE]));
+    const table = itemsTable(await parse([TAG_LINE]));
 
     expect(table.indexes).toEqual([PARTIAL]);
   });
 
   it('the parser uses the database column name of a mapped field', async () => {
-    const table = factorsTable(
+    const table = itemsTable(
       await parse(
         [
-          '@uniqueWhere {"name":"factors_factor_id_partial_key","fields":["factorId"],"where":"true"}',
+          '@uniqueWhere {"name":"items_item_key_partial_key","fields":["itemKey"],"where":"true"}',
         ],
-        ' @map("factor_id")',
+        ' @map("item_key")',
       ),
     );
 
-    expect(table.indexes[0].columnNames).toEqual(['factor_id']);
+    expect(table.indexes[0].columnNames).toEqual(['item_key']);
   });
 
   it('the parser ignores other doc lines', async () => {
-    const table = factorsTable(await parse(['A factor of a seller.']));
+    const table = itemsTable(await parse(['An item owned by a user.']));
 
     expect(table.indexes).toEqual([]);
   });
 
   it.each([
     ['malformed JSON', '@uniqueWhere {nope'],
-    ['a missing where', '@uniqueWhere {"name":"n","fields":["factorId"]}'],
+    ['a missing where', '@uniqueWhere {"name":"n","fields":["itemKey"]}'],
     ['empty fields', '@uniqueWhere {"name":"n","fields":[],"where":"true"}'],
     [
       'an unknown column',
@@ -221,12 +221,12 @@ describe('uniqueWhere — migration engine', () => {
     const ops = differ.diff(oldSchema, newSchema);
 
     expect(ops).toEqual([
-      new CreateIndexOperation('factors', PARTIAL, 'gateway'),
+      new CreateIndexOperation('items', PARTIAL, 'gateway'),
     ]);
     expect(new RollbackGenerator().reverse(ops)).toEqual([
       new DropIndexOperation(
-        'factors_factorId_partial_key',
-        'factors',
+        'items_itemKey_partial_key',
+        'items',
         'gateway',
       ),
     ]);
@@ -239,7 +239,7 @@ describe('uniqueWhere — migration engine', () => {
     );
 
     expect(ops).toContainEqual(
-      new CreateIndexOperation('factors', PARTIAL, 'gateway'),
+      new CreateIndexOperation('items', PARTIAL, 'gateway'),
     );
   });
 
@@ -247,7 +247,7 @@ describe('uniqueWhere — migration engine', () => {
     const differ = new DatabaseDiffer();
     const oldSchema = await parse([TAG_LINE]);
     const newSchema = await parse([
-      '@uniqueWhere {"name":"factors_factorId_partial_key","fields":["factorId"],"where":"\\"sellerId\\" IS NOT NULL"}',
+      '@uniqueWhere {"name":"items_itemKey_partial_key","fields":["itemKey"],"where":"\\"ownerId\\" IS NOT NULL"}',
     ]);
 
     const ops = differ.diff(oldSchema, newSchema);
@@ -255,7 +255,7 @@ describe('uniqueWhere — migration engine', () => {
     expect(ops.map((op) => op.kind)).toEqual(['drop_index', 'create_index']);
     const rollback = new RollbackGenerator().reverse(ops);
     expect(rollback).toContainEqual(
-      new CreateIndexOperation('factors', PARTIAL, 'gateway'),
+      new CreateIndexOperation('items', PARTIAL, 'gateway'),
     );
   });
 
@@ -276,38 +276,38 @@ describe('uniqueWhere — migration engine', () => {
 
     expect(ops).toEqual([
       new DropIndexOperation(
-        'factors_factorId_partial_key',
-        'factors',
+        'items_itemKey_partial_key',
+        'items',
         'gateway',
         PARTIAL,
       ),
     ]);
     expect(new RollbackGenerator().reverse(ops)).toEqual([
-      new CreateIndexOperation('factors', PARTIAL, 'gateway'),
+      new CreateIndexOperation('items', PARTIAL, 'gateway'),
     ]);
   });
 
   it('the SQL creates a schema-qualified unique index with its WHERE', () => {
     const sql = new CreateIndexSqlGenerator().generate(
-      new CreateIndexOperation('factors', PARTIAL, 'gateway'),
+      new CreateIndexOperation('items', PARTIAL, 'gateway'),
     );
 
     expect(sql.replace(/\s+/g, ' ')).toBe(
-      'CREATE UNIQUE INDEX IF NOT EXISTS "factors_factorId_partial_key" ON "gateway"."factors" ( "factorId" ) WHERE "deletedAt" IS NULL;',
+      'CREATE UNIQUE INDEX IF NOT EXISTS "items_itemKey_partial_key" ON "gateway"."items" ( "itemKey" ) WHERE "deletedAt" IS NULL;',
     );
   });
 
   it('the SQL of a full index has no WHERE', () => {
     const sql = new CreateIndexSqlGenerator().generate(
       new CreateIndexOperation(
-        'factors',
-        new Index({ columnNames: ['sellerId'], isUnique: false }),
+        'items',
+        new Index({ columnNames: ['ownerId'], isUnique: false }),
         'gateway',
       ),
     );
 
     expect(sql.replace(/\s+/g, ' ')).toBe(
-      'CREATE INDEX IF NOT EXISTS "factors_sellerId_idx" ON "gateway"."factors" ( "sellerId" );',
+      'CREATE INDEX IF NOT EXISTS "items_ownerId_idx" ON "gateway"."items" ( "ownerId" );',
     );
   });
 
@@ -315,12 +315,12 @@ describe('uniqueWhere — migration engine', () => {
     expect(
       new DropIndexSqlGenerator().generate(
         new DropIndexOperation(
-          'factors_factorId_partial_key',
-          'factors',
+          'items_itemKey_partial_key',
+          'items',
           'gateway',
         ),
       ),
-    ).toBe('DROP INDEX IF EXISTS "gateway"."factors_factorId_partial_key";');
+    ).toBe('DROP INDEX IF EXISTS "gateway"."items_itemKey_partial_key";');
   });
 
   it('the snapshot keeps the predicate across a save and a load', async () => {
@@ -329,6 +329,6 @@ describe('uniqueWhere — migration engine', () => {
       serializer.serialize(await parse([TAG_LINE])),
     );
 
-    expect(factorsTable(restored).indexes).toEqual([PARTIAL]);
+    expect(itemsTable(restored).indexes).toEqual([PARTIAL]);
   });
 });

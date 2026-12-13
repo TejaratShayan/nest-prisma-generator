@@ -145,8 +145,8 @@ describe('MigrationTriggerGenerator', () => {
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nest-trigger-'));
     for (const [name, table, history] of [
-      ['Factor', 'factors', true], ['PaymentOrder', 'payment_orders', true],
-      ['PaymentOrderFactor', 'payment_order_factors', false],
+      ['Item', 'items', true], ['Collection', 'collections', true],
+      ['CollectionItem', 'collection_items', false],
     ] as const) {
       fs.writeFileSync(path.join(dir, table + '.json'), JSON.stringify({
         name, table, fields: [{ name: 'id', type: 'uuid', primary: true }, {name:'version',type:'int'}],
@@ -162,19 +162,19 @@ describe('MigrationTriggerGenerator', () => {
   });
 
   it('writes nothing for a table that keeps no history', () => {
-    // payment_order_factors is declared history: false.
-    expect(generator.generate(['payment_order_factors']).upSql).toBe('');
+    // collection_items is declared history: false.
+    expect(generator.generate(['collection_items']).upSql).toBe('');
   });
 
   it('writes triggers for a table that keeps history', () => {
-    const output = generator.generate(['factors']);
+    const output = generator.generate(['items']);
 
-    expect(output.upSql).toContain('factors');
+    expect(output.upSql).toContain('items');
     expect(output.upSql.toUpperCase()).toContain('TRIGGER');
   });
 
   it('writes a rollback that drops what it created', () => {
-    const output = generator.generate(['factors']);
+    const output = generator.generate(['items']);
 
     expect(output.rollbackSql.toUpperCase()).toContain('DROP');
   });
@@ -185,6 +185,6 @@ describe('MigrationTriggerGenerator', () => {
 
   it('is driven by supplied schemas, so a history entity keeps its triggers', () => {
     // If this ever goes quiet, history stopped being enforced at the database.
-    expect(generator.generate(['payment_orders']).upSql).not.toBe('');
+    expect(generator.generate(['collections']).upSql).not.toBe('');
   });
 });

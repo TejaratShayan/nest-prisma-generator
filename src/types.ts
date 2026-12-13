@@ -9,7 +9,7 @@ export interface EntitySchema {
   unique?: string[][];
   /**
    * Partial unique indexes: unique only among the rows the predicate matches, e.g.
-   * `[{ fields: ['factorId'], where: '"deletedAt" IS NULL' }]`. Prisma cannot express them, so the
+   * `[{ fields: ['itemKey'], where: '"deletedAt" IS NULL' }]`. Prisma cannot express them, so the
    * client does not know them (no findUnique by them); only the migration creates them.
    */
   uniqueWhere?: EntityPartialUnique[];

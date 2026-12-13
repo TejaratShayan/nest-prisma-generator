@@ -368,7 +368,7 @@ export class PrismaGenerator {
    *
    * @example
    * const sql = new PrismaGenerator().generateTriggers(factorEntity);
-   * // '... INSERT INTO gateway.factors AS current_row (...) ... ON CONFLICT ("id") DO UPDATE SET ...'
+   * // '... INSERT INTO gateway.items AS current_row (...) ... ON CONFLICT ("id") DO UPDATE SET ...'
    */
   generateTriggers(entity: EntitySchema): string {
     const table = entity.table;

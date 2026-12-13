@@ -53,8 +53,8 @@ function computeChecksum(content: string): string {
  *
  * @example
  * // DB_URI=postgresql://user:pass@localhost:5432/gateway npm run seeder
- * // [run] 20260815110608_GatewayAuthConfig
- * // [done] 20260815110608_GatewayAuthConfig
+ * // [run] 20260101000000_ExampleSeed
+ * // [done] 20260101000000_ExampleSeed
  */
 export async function runSeeders(prisma: SeederRunnerClient, seedersDir: string, schema: string, requested: string[] = []): Promise<void> {
   if (typeof schema !== 'string' || !/^[a-z_][a-z0-9_]{0,62}$/.test(schema)) throw new Error('Invalid schema');

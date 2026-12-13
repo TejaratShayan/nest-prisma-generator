@@ -1,7 +1,7 @@
 import { LEGACY_MIGRATION_SETTING, PrismaGenerator } from '../src/prisma.generator';
 import { EntitySchema } from '../src/types';
 
-/** A history entity shaped like `factors`: soft delete, a createdAt and a plain column. */
+/** A history entity shaped like `items`: soft delete, a createdAt and a plain column. */
 const INVOICE: EntitySchema = {
   name: 'Invoice',
   table: 'invoices',
