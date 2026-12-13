@@ -1,9 +1,8 @@
 {
   "name": "@nest-infra/prisma-generator",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Configurable Prisma schema, migration and history generator for NestJS",
-  "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
@@ -50,5 +49,17 @@
     "@nestjs/common": ">=11 <13",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TejaratShayan/nest-prisma-generator.git"
+  },
+  "homepage": "https://github.com/TejaratShayan/nest-prisma-generator#readme",
+  "bugs": {
+    "url": "https://github.com/TejaratShayan/nest-prisma-generator/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   }
 }
