@@ -1,0 +1,14 @@
+{{#each documentation}}
+/// {{{this}}}
+{{/each}}
+model {{name}} {
+{{#each fields}}
+  {{name}} {{type}}{{#if nullable}}?{{/if}}{{#if attributes.length}} {{{attributesString}}}{{/if}}
+{{/each}}
+{{#each modelAttributes}}
+  {{{this}}}
+{{/each}}
+
+@@schema("{{schema}}")
+@@map("{{table}}")
+}
