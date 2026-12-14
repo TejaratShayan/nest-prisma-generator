@@ -4,7 +4,15 @@
 
 Descriptor-driven Prisma schema generation, PostgreSQL migrations, history/versioning, seeders, repositories and NestJS database infrastructure.
 
-**Version documented:** 0.1.2. [Combined NestJS integration guide](https://github.com/TejaratShayan/nest-workflow/blob/main/docs/integration.md).
+**Version documented:** 0.1.3. [Combined NestJS integration guide](https://github.com/TejaratShayan/nest-workflow/blob/main/docs/integration.md).
+
+
+## Documentation
+
+- [Complete Wiki](https://github.com/TejaratShayan/nest-prisma-generator/wiki)
+- [Public API reference](https://github.com/TejaratShayan/nest-prisma-generator/wiki/API-Index)
+- [Architecture and internals](https://github.com/TejaratShayan/nest-prisma-generator/wiki/Deep-Dive)
+- [Implementation scenarios](https://github.com/TejaratShayan/nest-prisma-generator/wiki/Implementation-Scenarios)
 
 ## Contents
 
@@ -22,7 +30,7 @@ Descriptor-driven Prisma schema generation, PostgreSQL migrations, history/versi
 ## 1. Install
 
 ```bash
-npm install @nest-infra/prisma-generator@0.1.2 @prisma/client@7.10.0
+npm install @nest-infra/prisma-generator@0.1.3 @prisma/client@7.10.0
 npm install -D prisma@7.10.0
 ```
 
