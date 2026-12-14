@@ -1,6 +1,6 @@
 {
   "name": "@nest-infra/prisma-generator",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Configurable Prisma schema, migration and history generator for NestJS",
   "license": "MIT",
   "main": "dist/index.js",
@@ -12,7 +12,8 @@
   "files": [
     "dist",
     "src/templates",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=24.21.0 <25"
@@ -61,5 +62,16 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org"
-  }
+  },
+  "keywords": [
+    "nestjs",
+    "prisma",
+    "postgresql",
+    "schema-generator",
+    "migration",
+    "history",
+    "seeder",
+    "typescript"
+  ],
+  "author": "TejaratShayan"
 }
