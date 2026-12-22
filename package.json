@@ -1,6 +1,6 @@
 {
   "name": "@nest-infra/prisma-generator",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Configurable Prisma schema, migration and history generator for NestJS",
   "license": "MIT",
   "main": "dist/index.js",

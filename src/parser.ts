@@ -35,6 +35,10 @@ export class Parser {
   }
 
   private validate(entity: EntitySchema) {
+    if (!entity || typeof entity !== 'object') {
+      throw new Error('Entity name is required');
+    }
+
     if (!entity.name) {
       throw new Error('Entity name is required');
     }
@@ -43,7 +47,7 @@ export class Parser {
       throw new Error('Table name is required');
     }
 
-    if (!entity.fields.length) {
+    if (!Array.isArray(entity.fields) || entity.fields.length === 0) {
       throw new Error('Entity must have at least one field');
     }
   }

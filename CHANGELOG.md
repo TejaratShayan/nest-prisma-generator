@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.4
+
+### Bug fixes and test hardening
+
+- Fix `PinnedPrismaClientPool` concurrent burst cap race, shutdown waiter/in-flight client leaks, duplicate `release()`, and timed-out waiter replacement leaks.
+- Fix PostgreSQL migration `UP_ORDER`/`ROLLBACK_ORDER` so `DROP` runs before `CREATE` when modifying constraints/indexes, detect named FK and unique constraint modifications in `ConstraintDiffer`, and align unnamed index/FK rollback names.
+- Escape single-quoted SQL literals in column defaults and enum generators, guard `autoincrement` in `AlterColumnDefaultSqlGenerator`, neutralize `*/` in rollback comment blocks, and fix `DropTableSqlGenerator` `public` schema qualification.
+- Support Prisma list/array column types and `@map` (`dbName`) in schema parser/field mapper, and use strict equality in `defaultEquals`.
+- Fix Prisma/trigger generator implicit FK and `softDelete` deduplication, PK-only history `DO NOTHING`, string default escaping, `uniqueWhere` on relation FKs, deterministic directory sorting, `BaseSeeder` `bigint` idempotency keys, parser validation, and `pg-executor` cleanup.
+- Expanded automated test suite from 212 to 257 tests.
+
 ## 0.1.3
 
 - Link the full GitHub Wiki, API reference, architecture and implementation scenarios from the npm README.

@@ -43,7 +43,7 @@ export class AddColumnSqlGenerator implements SqlGenerator<AddColumnOperation> {
     switch (dv.kind) {
       case 'literal':
         if (dv.value === null) return 'NULL';
-        if (typeof dv.value === 'string') return `'${dv.value}'`;
+        if (typeof dv.value === 'string') return `'${dv.value.replaceAll("'", "''")}'`;
         return String(dv.value);
       case 'expression':
         return dv.value;
@@ -84,6 +84,7 @@ export class AlterColumnDefaultSqlGenerator implements SqlGenerator<AlterColumnD
 
     if (op.isSetDefault && op.newDefault) {
       const dv = this.renderDefault(op.newDefault);
+      if (!dv) return '';
       return `ALTER TABLE ${table}
           ALTER COLUMN "${op.columnName}" SET DEFAULT ${dv};`;
     }
@@ -95,6 +96,10 @@ export class AlterColumnDefaultSqlGenerator implements SqlGenerator<AlterColumnD
 
     if (op.isChangeDefault && op.newDefault) {
       const dv = this.renderDefault(op.newDefault);
+      if (!dv) {
+        return `ALTER TABLE ${table}
+            ALTER COLUMN "${op.columnName}" DROP DEFAULT;`;
+      }
       return [
         `ALTER TABLE ${table}
             ALTER COLUMN "${op.columnName}" DROP DEFAULT;`,
@@ -110,7 +115,7 @@ export class AlterColumnDefaultSqlGenerator implements SqlGenerator<AlterColumnD
     switch (dv.kind) {
       case 'literal':
         if (dv.value === null) return 'NULL';
-        if (typeof dv.value === 'string') return `'${dv.value}'`;
+        if (typeof dv.value === 'string') return `'${dv.value.replaceAll("'", "''")}'`;
         return String(dv.value);
       case 'expression':
         return dv.value;

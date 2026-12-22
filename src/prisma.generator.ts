@@ -96,8 +96,8 @@ export class PrismaGenerator {
 
     const relationFkNames = new Set(
       (entity.relations || [])
-        .filter((r) => r.foreignKey)
-        .map((r) => r.foreignKey!),
+        .filter((r) => !r.mappedBy)
+        .map((r) => r.foreignKey || `${r.name}Id`),
     );
 
     for (const f of entity.fields) {
@@ -137,7 +137,7 @@ export class PrismaGenerator {
       });
     }
 
-    if (entity.options?.softDelete) {
+    if (entity.options?.softDelete && !fields.some((f) => f.name === 'deletedAt')) {
       fields.push({
         name: 'deletedAt',
         type: 'DateTime',
@@ -195,8 +195,8 @@ export class PrismaGenerator {
     const baseFieldNames = new Set(base.fields.map((bf) => bf.name));
     const relationFkNames = new Set(
       (entity.relations || [])
-        .filter((r) => r.foreignKey)
-        .map((r) => r.foreignKey!),
+        .filter((r) => !r.mappedBy)
+        .map((r) => r.foreignKey || `${r.name}Id`),
     );
 
     for (const f of entity.fields) {
@@ -225,7 +225,7 @@ export class PrismaGenerator {
       fields.push(mapped);
     }
 
-    if (entity.options?.softDelete) {
+    if (entity.options?.softDelete && !fields.some((f) => f.name === 'deletedAt')) {
       fields.push({
         name: 'deletedAt',
         type: 'DateTime',
@@ -386,14 +386,17 @@ export class PrismaGenerator {
 
     const seen = new Set(scalarColumns);
     for (const r of entity.relations || []) {
-      if (r.foreignKey && !seen.has(r.foreignKey)) {
-        scalarColumns.push(r.foreignKey);
-        seen.add(r.foreignKey);
+      if (r.mappedBy) continue;
+      const fkName = r.foreignKey || `${r.name}Id`;
+      if (!seen.has(fkName)) {
+        scalarColumns.push(fkName);
+        seen.add(fkName);
       }
     }
 
-    if (entity.options?.softDelete) {
+    if (entity.options?.softDelete && !seen.has('deletedAt')) {
       scalarColumns.push('deletedAt');
+      seen.add('deletedAt');
     }
 
     const columnList = scalarColumns.map((c) => `"${c}"`).join(', ');
@@ -402,13 +405,16 @@ export class PrismaGenerator {
       .join(', ');
 
     const nonPkColumns = scalarColumns.filter((c) => c !== pkField.name);
-    const updateSet = nonPkColumns
-      .map((c) =>
-        c === 'createdAt'
-          ? `    "createdAt" = CASE WHEN current_setting('${this.legacyMigrationSetting}', true) = 'on' THEN ${CURRENT_ROW}."createdAt" ELSE EXCLUDED."createdAt" END`
-          : `    "${c}" = EXCLUDED."${c}"`,
-      )
-      .join(',\n');
+    const conflictAction =
+      nonPkColumns.length === 0
+        ? 'DO NOTHING;'
+        : `DO UPDATE SET\n${nonPkColumns
+            .map((c) =>
+              c === 'createdAt'
+                ? `    "createdAt" = CASE WHEN current_setting('${this.legacyMigrationSetting}', true) = 'on' THEN ${CURRENT_ROW}."createdAt" ELSE EXCLUDED."createdAt" END`
+                : `    "${c}" = EXCLUDED."${c}"`,
+            )
+            .join(',\n')};`;
 
     return `-- ============================================================
 -- Triggers for: ${entity.name}
@@ -474,8 +480,7 @@ RETURNS TRIGGER AS $$
 BEGIN
   INSERT INTO ${this.sqlSchema}.${table} AS ${CURRENT_ROW} (${columnList})
   VALUES (${valueList})
-  ON CONFLICT ("${pkField.name}") DO UPDATE SET
-${updateSet};
+  ON CONFLICT ("${pkField.name}") ${conflictAction}
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -519,6 +524,11 @@ CREATE TRIGGER trg_${entitySnake}_history_upsert AFTER INSERT ON ${historyTable}
    */
   private partialUniqueDocs(entity: EntitySchema): string[] {
     const known = new Set(entity.fields.map((f) => f.name));
+    for (const r of entity.relations || []) {
+      if (!r.mappedBy) {
+        known.add(r.foreignKey || `${r.name}Id`);
+      }
+    }
     if (entity.options?.softDelete) known.add('deletedAt');
 
     return (entity.uniqueWhere || []).map((partial: EntityPartialUnique) => {
@@ -609,7 +619,7 @@ CREATE TRIGGER trg_${entitySnake}_history_upsert AFTER INSERT ON ${historyTable}
       if (field.type === 'enum') {
         attrs.push(`@default(${field.default})`);
       } else {
-        attrs.push(`@default("${field.default}")`);
+        attrs.push(`@default(${JSON.stringify(field.default)})`);
       }
     } else if (typeof field.default === 'number') {
       attrs.push(`@default(${field.default})`);

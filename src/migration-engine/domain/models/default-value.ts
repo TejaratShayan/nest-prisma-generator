@@ -26,7 +26,7 @@ export function defaultEquals(a?: DefaultValue, b?: DefaultValue): boolean {
   switch (a.kind) {
     case 'literal': {
       const lb = b as { kind: 'literal'; value: any };
-      return String(a.value) === String(lb.value);
+      return a.value === lb.value;
     }
     case 'expression': {
       const eb = b as { kind: 'expression'; value: string };

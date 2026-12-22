@@ -19,7 +19,7 @@ export class MigrationFileBuilder {
     parts.push(
       '-- ============================================================',
     );
-    if (rollbackSql) parts.push(rollbackSql);
+    if (rollbackSql) parts.push(rollbackSql.replaceAll('*/', '* /'));
     parts.push(
       '-- ============================================================',
     );

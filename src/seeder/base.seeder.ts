@@ -74,7 +74,8 @@ export abstract class BaseSeeder<TClient extends SeederClient> {
     Object.keys(data)
       .sort()
       .forEach((key) => {
-        sorted[key] = data[key];
+        const value = data[key];
+        sorted[key] = typeof value === 'bigint' ? value.toString() : value;
       });
     const source = JSON.stringify(sorted) + entityId + (version + 1);
     return uuidv5(source, IDEMPOTENCY_NAMESPACE);

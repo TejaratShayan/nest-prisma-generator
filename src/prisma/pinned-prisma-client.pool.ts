@@ -18,6 +18,8 @@ export interface PinnedPrismaClient<T extends PinnedClient> {
 
 interface Waiter<T extends PinnedClient> {
   resolve: (leased: PinnedPrismaClient<T>) => void;
+  reject: (error: Error) => void;
+  settled: boolean;
 }
 
 /**
@@ -88,6 +90,7 @@ export class PinnedPrismaClientPool<T extends PinnedClient> implements OnModuleD
   }
 
   private destroyed = false;
+  private pendingCreates = 0;
 
   async acquire(): Promise<PinnedPrismaClient<T>> {
     if (this.destroyed) {
@@ -99,13 +102,13 @@ export class PinnedPrismaClientPool<T extends PinnedClient> implements OnModuleD
       return free;
     }
 
-    if (this.all.length < this.max) {
+    if (this.all.length + this.pendingCreates < this.max) {
       return this.create();
     }
 
     if (this.waiting.length >= this.maxWaiting) {
       throw new PinnedPoolExhaustedException(
-        `no database connection available: ${this.all.length} in use and ${this.waiting.length} already waiting`,
+        `no database connection available: ${this.all.length + this.pendingCreates} in use and ${this.waiting.length} already waiting`,
       );
     }
 
@@ -122,16 +125,25 @@ export class PinnedPrismaClientPool<T extends PinnedClient> implements OnModuleD
   private waitForOne(): Promise<PinnedPrismaClient<T>> {
     return new Promise<PinnedPrismaClient<T>>((resolve, reject) => {
       const waiter: Waiter<T> = {
+        settled: false,
         resolve: (leased) => {
+          if (waiter.settled) return;
+          waiter.settled = true;
           clearTimeout(timer);
           this.removeWaiter(waiter);
           resolve(leased);
         },
+        reject: (error) => {
+          if (waiter.settled) return;
+          waiter.settled = true;
+          clearTimeout(timer);
+          this.removeWaiter(waiter);
+          reject(error);
+        },
       };
 
       const timer = setTimeout(() => {
-        this.removeWaiter(waiter);
-        reject(
+        waiter.reject(
           new PinnedPoolExhaustedException(
             `no database connection available after ${this.acquireTimeoutMs}ms`,
           ),
@@ -151,6 +163,17 @@ export class PinnedPrismaClientPool<T extends PinnedClient> implements OnModuleD
 
   /** Always call this, on both the happy and the failing path, or the connection is lost. */
   release(leased: PinnedPrismaClient<T>): void {
+    if (this.destroyed) {
+      const index = this.all.indexOf(leased);
+      if (index >= 0) {
+        this.all.splice(index, 1);
+      }
+      void leased.client.$disconnect().catch(() => undefined);
+      return;
+    }
+    if (!this.all.includes(leased) || this.idle.includes(leased)) {
+      return;
+    }
     const next = this.waiting.shift();
     if (next) {
       next.resolve(leased);
@@ -176,6 +199,10 @@ export class PinnedPrismaClientPool<T extends PinnedClient> implements OnModuleD
     if (index >= 0) {
       this.all.splice(index, 1);
     }
+    const idleIndex = this.idle.indexOf(leased);
+    if (idleIndex >= 0) {
+      this.idle.splice(idleIndex, 1);
+    }
 
     void leased.client
       .$disconnect()
@@ -186,6 +213,10 @@ export class PinnedPrismaClientPool<T extends PinnedClient> implements OnModuleD
         ),
       );
 
+    if (this.destroyed) {
+      return;
+    }
+
     // Someone is waiting on a slot that just opened up: give them a new client, not this one.
     const next = this.waiting.shift();
     if (!next) {
@@ -193,7 +224,13 @@ export class PinnedPrismaClientPool<T extends PinnedClient> implements OnModuleD
     }
 
     void this.create()
-      .then((replacement) => next.resolve(replacement))
+      .then((replacement) => {
+        if (next.settled) {
+          this.release(replacement);
+        } else {
+          next.resolve(replacement);
+        }
+      })
       .catch((error: unknown) => {
         this.logger.error(
           'Replacing a discarded pinned Prisma client failed',
@@ -201,12 +238,19 @@ export class PinnedPrismaClientPool<T extends PinnedClient> implements OnModuleD
         );
         // Put the waiter back so the next release serves it rather than leaving it stranded. It
         // still has its own timeout, so it cannot wait forever either way.
-        this.waiting.unshift(next);
+        if (!next.settled && !this.destroyed) {
+          this.waiting.unshift(next);
+        }
       });
   }
 
   async onModuleDestroy(): Promise<void> {
     this.destroyed = true;
+    const closedError = new Error('Pinned Prisma client pool is closed');
+    while (this.waiting.length > 0) {
+      const waiter = this.waiting.shift();
+      waiter?.reject(closedError);
+    }
     await Promise.all(
       this.all.map(async (leased) => {
         try {
@@ -224,13 +268,22 @@ export class PinnedPrismaClientPool<T extends PinnedClient> implements OnModuleD
   }
 
   private async create(): Promise<PinnedPrismaClient<T>> {
-    const client = this.options.createClient();
-    await client.$connect();
-    const leased: PinnedPrismaClient<T> = { client };
-    this.all.push(leased);
-    this.logger.log(
-      `Pinned Prisma client created (${this.all.length}/${this.max})`,
-    );
-    return leased;
+    this.pendingCreates += 1;
+    try {
+      const client = this.options.createClient();
+      await client.$connect();
+      if (this.destroyed) {
+        await client.$disconnect().catch(() => undefined);
+        throw new Error('Pinned Prisma client pool is closed');
+      }
+      const leased: PinnedPrismaClient<T> = { client };
+      this.all.push(leased);
+      this.logger.log(
+        `Pinned Prisma client created (${this.all.length}/${this.max})`,
+      );
+      return leased;
+    } finally {
+      this.pendingCreates -= 1;
+    }
   }
 }

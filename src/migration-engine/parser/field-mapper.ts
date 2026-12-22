@@ -1,4 +1,4 @@
-import { Column, ColumnType, enumType } from '../domain/models';
+import { arrayType, Column, ColumnType, enumType } from '../domain/models';
 import { AttributeMapper } from './attribute-mapper';
 import { TypeMapper } from './type-mapper';
 
@@ -9,10 +9,11 @@ export class FieldMapper {
   ) {}
 
   mapScalarField(field: any, enums: Set<string>): Column {
-    const columnType = this.mapColumnType(field, enums);
+    const baseType = this.mapColumnType(field, enums);
+    const columnType = field.isList ? arrayType(baseType) : baseType;
 
     return new Column({
-      name: field.databaseName ?? field.name,
+      name: field.dbName ?? field.databaseName ?? field.name,
       columnType,
       isNullable: !field.isRequired,
       defaultValue: this.attributeMapper.extractDefault(field),

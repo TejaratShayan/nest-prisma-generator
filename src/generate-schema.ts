@@ -15,7 +15,7 @@ export interface GenerateSchemaOptions extends PrismaGeneratorOptions {
 export function loadEntities(schemasDir: string): EntitySchema[] {
   const parser = new Parser();
   const entries = new Map<string, { entity: EntitySchema; isTs: boolean }>();
-  for (const name of fs.readdirSync(schemasDir)) {
+  for (const name of fs.readdirSync(schemasDir).sort()) {
     if (name.startsWith('.') || !(name.endsWith('.json') || name.endsWith('.entity.ts'))) continue;
     const entity = parser.parse(path.resolve(schemasDir, name));
     const isTs = name.endsWith('.entity.ts');

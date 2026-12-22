@@ -40,9 +40,9 @@ export async function applyMigrations(projectDir: string, dbUri: string, schema:
   if (!fs.existsSync(migrationsDir)) return;
 
   const client = new Client({ connectionString: dbUri });
-  await connect(client, schema);
 
   try {
+    await connect(client, schema);
     await client.query(`
         CREATE TABLE IF NOT EXISTS _prisma_migrations
         (

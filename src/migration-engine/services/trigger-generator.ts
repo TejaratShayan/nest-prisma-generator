@@ -75,8 +75,11 @@ export class MigrationTriggerGenerator {
   }
 
   private loadEntities(): EntitySchema[] {
+    if (!fs.existsSync(this.schemasDir)) return [];
+
     const files = fs
       .readdirSync(this.schemasDir)
+      .sort()
       .filter(
         (f) =>
           (f.endsWith('.json') || f.endsWith('.entity.ts')) &&

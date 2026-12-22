@@ -121,13 +121,15 @@ export class RollbackGenerator {
       case 'alter_enum_add_value':
         return null;
 
-      case 'create_index':
+      case 'create_index': {
+        const createIdx = op as CreateIndexOperation;
         return new DropIndexOperation(
-          (op as CreateIndexOperation).index.indexName ??
-            `${(op as CreateIndexOperation).tableName}_idx`,
-          (op as CreateIndexOperation).tableName,
-          (op as CreateIndexOperation).schemaName,
+          createIdx.index.indexName ??
+            `${createIdx.tableName}_${createIdx.index.columnNames.join('_')}_idx`,
+          createIdx.tableName,
+          createIdx.schemaName,
         );
+      }
 
       case 'drop_index': {
         const drop = op as DropIndexOperation;
@@ -150,13 +152,15 @@ export class RollbackGenerator {
       case 'drop_primary_key':
         return null;
 
-      case 'create_foreign_key':
+      case 'create_foreign_key': {
+        const createFk = op as CreateForeignKeyOperation;
         return new DropForeignKeyOperation(
-          (op as CreateForeignKeyOperation).tableName,
-          (op as CreateForeignKeyOperation).foreignKey.constraintName ??
-            `${(op as CreateForeignKeyOperation).tableName}_fkey`,
-          (op as CreateForeignKeyOperation).schemaName,
+          createFk.tableName,
+          createFk.foreignKey.constraintName ??
+            `${createFk.tableName}_${createFk.foreignKey.columnNames[0]}_fkey`,
+          createFk.schemaName,
         );
+      }
 
       case 'drop_foreign_key':
         return null;

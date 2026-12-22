@@ -90,7 +90,19 @@ export class ConstraintDiffer {
     );
 
     for (const [key, newFk] of newFkMap) {
-      if (!oldFkMap.has(key)) {
+      const oldFk = oldFkMap.get(key);
+      if (!oldFk) {
+        ops.push(
+          new CreateForeignKeyOperation(newTable.name, newFk, schemaName),
+        );
+      } else if (!this.fkEquals(oldFk, newFk)) {
+        ops.push(
+          new DropForeignKeyOperation(
+            newTable.name,
+            oldFk.constraintName ?? this.fkKey(oldFk),
+            schemaName,
+          ),
+        );
         ops.push(
           new CreateForeignKeyOperation(newTable.name, newFk, schemaName),
         );
@@ -192,7 +204,19 @@ export class ConstraintDiffer {
     );
 
     for (const [key, newC] of newMap) {
-      if (!oldMap.has(key)) {
+      const oldC = oldMap.get(key);
+      if (!oldC) {
+        ops.push(
+          new CreateUniqueConstraintOperation(tableName, newC, schemaName),
+        );
+      } else if (!this.uqEquals(oldC, newC)) {
+        ops.push(
+          new DropUniqueConstraintOperation(
+            tableName,
+            oldC.constraintName ?? this.uqKey(oldC),
+            schemaName,
+          ),
+        );
         ops.push(
           new CreateUniqueConstraintOperation(tableName, newC, schemaName),
         );
@@ -215,6 +239,24 @@ export class ConstraintDiffer {
   }
 
   private pkEquals(a: PrimaryKey, b: PrimaryKey): boolean {
+    if (a.columnNames.length !== b.columnNames.length) return false;
+    return a.columnNames.every((c, i) => c === b.columnNames[i]);
+  }
+
+  private fkEquals(a: ForeignKey, b: ForeignKey): boolean {
+    return (
+      a.referencedTable === b.referencedTable &&
+      a.onDelete === b.onDelete &&
+      a.onUpdate === b.onUpdate &&
+      (a.schemaName ?? '') === (b.schemaName ?? '') &&
+      a.columnNames.length === b.columnNames.length &&
+      a.columnNames.every((c, i) => c === b.columnNames[i]) &&
+      a.referencedColumns.length === b.referencedColumns.length &&
+      a.referencedColumns.every((c, i) => c === b.referencedColumns[i])
+    );
+  }
+
+  private uqEquals(a: UniqueConstraint, b: UniqueConstraint): boolean {
     if (a.columnNames.length !== b.columnNames.length) return false;
     return a.columnNames.every((c, i) => c === b.columnNames[i]);
   }

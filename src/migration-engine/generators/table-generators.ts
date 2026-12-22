@@ -76,9 +76,10 @@ export class CreateTableSqlGenerator implements SqlGenerator<CreateTableOperatio
 
 export class DropTableSqlGenerator implements SqlGenerator<DropTableOperation> {
   generate(op: DropTableOperation): string {
-    const name = op.schemaName
-      ? `"${op.schemaName}"."${op.tableName}"`
-      : `"${op.tableName}"`;
+    const name =
+      op.schemaName && op.schemaName !== 'public'
+        ? `"${op.schemaName}"."${op.tableName}"`
+        : `"${op.tableName}"`;
     return `DROP TABLE IF EXISTS ${name};`;
   }
 }

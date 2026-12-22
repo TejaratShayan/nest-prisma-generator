@@ -116,7 +116,7 @@ export class PrismaSchemaParser implements SchemaParser {
     const pkField = model.fields?.find((f: any) => f.isId);
 
     if (pkField) {
-      const dbName = pkField.databaseName ?? pkField.name;
+      const dbName = pkField.dbName ?? pkField.databaseName ?? pkField.name;
       return new PrimaryKey({
         columnNames: [dbName],
         constraintName: `${model.dbName ?? model.name}_pkey`,
@@ -164,7 +164,7 @@ export class PrismaSchemaParser implements SchemaParser {
 
     for (const field of model.fields) {
       if (field.isUnique && field.kind !== 'object') {
-        const dbName = field.databaseName ?? field.name;
+        const dbName = field.dbName ?? field.databaseName ?? field.name;
         constraints.push(
           new UniqueConstraint({
             columnNames: [dbName],
